@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manga Chatbot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #120405;
+            --bg-soft: #1d090d;
+            --panel: rgba(26, 8, 12, 0.88);
+            --panel-strong: rgba(38, 10, 15, 0.96);
+            --line: rgba(255, 178, 178, 0.14);
+            --line-strong: rgba(255, 125, 125, 0.28);
+            --text: #fff5f2;
+            --muted: #d6b5b0;
+            --accent: #ff4d4d;
+            --accent-strong: #d91f32;
+            --accent-soft: #ffb0a0;
+            --user-bubble: linear-gradient(135deg, #ff5d4d, #b3122f);
+            --bot-bubble: linear-gradient(180deg, rgba(45, 14, 19, 0.96), rgba(27, 9, 13, 0.98));
+            --shadow: 0 30px 80px rgba(0, 0, 0, 0.42);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            color-scheme: dark;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Space Grotesk", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 92, 78, 0.2), transparent 34%),
+                radial-gradient(circle at 85% 15%, rgba(255, 125, 76, 0.14), transparent 26%),
+                linear-gradient(145deg, #080203 0%, #140507 48%, #23070d 100%);
+            display: block;
+            padding: 24px;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            inset: auto;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::before {
+            width: 380px;
+            height: 380px;
+            right: -120px;
+            top: -120px;
+            background: radial-gradient(circle, rgba(255, 78, 78, 0.26), transparent 70%);
+            filter: blur(18px);
+        }
+
+        body::after {
+            width: 520px;
+            height: 520px;
+            left: -180px;
+            bottom: -180px;
+            background: radial-gradient(circle, rgba(160, 16, 34, 0.2), transparent 70%);
+            filter: blur(24px);
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            margin: 0 auto;
+            width: min(1180px, 100%);
+            min-height: calc(100vh - 48px);
+            display: grid;
+            grid-template-columns: 320px minmax(0, 1fr);
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            overflow: hidden;
+            background: rgba(13, 4, 7, 0.78);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .sidebar {
+            padding: 30px 24px;
+            border-right: 1px solid var(--line);
+            background:
+                linear-gradient(180deg, rgba(47, 10, 17, 0.92), rgba(18, 5, 8, 0.98)),
+                radial-gradient(circle at top, rgba(255, 83, 83, 0.12), transparent 40%);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            padding: 8px 12px;
+            border: 1px solid var(--line-strong);
+            border-radius: 999px;
+            background: rgba(255, 92, 92, 0.08);
+            color: var(--accent-soft);
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .sidebar h1 {
+            margin: 0;
+            font-family: "Syne", sans-serif;
+            font-size: clamp(2.2rem, 4vw, 3.4rem);
+            line-height: 0.94;
+            letter-spacing: -0.04em;
+            text-transform: uppercase;
+        }
+
+        .sidebar p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.7;
+            font-size: 0.98rem;
+        }
+
+        .sidebar-card {
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .sidebar-card strong {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.94rem;
+            color: var(--accent-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chip {
+            padding: 10px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 127, 127, 0.16);
+            background: rgba(255, 255, 255, 0.04);
+            color: #ffe0d7;
+            font-size: 0.85rem;
+        }
+
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            position: relative;
+            background:
+                linear-gradient(180deg, rgba(18, 5, 8, 0.76), rgba(14, 4, 6, 0.96)),
+                radial-gradient(circle at top right, rgba(255, 85, 85, 0.08), transparent 30%);
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 24px 28px 20px;
+            border-bottom: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .chat-header-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chat-header-copy h2 {
+            margin: 0;
+            font-family: "Syne", sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: -0.03em;
+        }
+
+        .chat-header-copy span {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .header-badge {
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(255, 88, 72, 0.18), rgba(196, 24, 56, 0.16));
+            border: 1px solid var(--line-strong);
+            color: #ffe1d7;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            white-space: nowrap;
+        }
+
+        .chat-messages {
+            flex: 1;
+            min-height: 0;
+            overflow-y: visible;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 106, 106, 0.18);
+            border-radius: 999px;
+        }
+
+        .message {
+            max-width: min(78%, 720px);
+            padding: 16px 18px;
+            border-radius: 22px;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            border: 1px solid transparent;
+            animation: rise 240ms ease;
+        }
+
+        .user {
+            align-self: flex-end;
+            background: var(--user-bubble);
+            border-bottom-right-radius: 8px;
+            color: white;
+            box-shadow: 0 16px 40px rgba(179, 18, 47, 0.3);
+        }
+
+        .bot {
+            align-self: flex-start;
+            background: var(--bot-bubble);
+            border-color: rgba(255, 124, 124, 0.12);
+            border-bottom-left-radius: 8px;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24);
+        }
+
+        .message-intro {
+            margin-bottom: 12px;
+        }
+
+        .intro-message {
+            text-align: center;
+        }
+
+        .intro-message .message-intro,
+        .intro-message .meta-line {
+            text-align: center;
+        }
+
+        .response-section {
+            margin-top: 14px;
+        }
+
+        .response-label {
+            margin-bottom: 10px;
+            color: var(--accent-soft);
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .rec-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .rec-list li {
+            padding: 14px 14px 14px 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 125, 125, 0.12);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .rec-title {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 1rem;
+            color: #fff1ea;
+        }
+
+        .meta-line {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .typing {
+            opacity: 0.78;
+            font-style: italic;
+            color: var(--accent-soft);
+        }
+
+        .chat-input-area {
+            position: sticky;
+            bottom: 0;
+            z-index: 3;
+            padding: 20px 24px 24px;
+            border-top: 1px solid var(--line);
+            background: rgba(10, 3, 5, 0.88);
+            backdrop-filter: blur(10px);
+        }
+
+        .input-shell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            border-radius: 22px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.03);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        }
+
+        .chat-input {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+            padding: 14px 16px;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: var(--text);
+            font: inherit;
+            position: relative;
+            z-index: 4;
+            pointer-events: auto;
+        }
+
+        .chat-input::placeholder {
+            color: #8c6666;
+        }
+
+        .send-btn {
+            border: none;
+            border-radius: 16px;
+            padding: 14px 18px;
+            min-width: 130px;
+            font: inherit;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            color: white;
+            cursor: pointer;
+            background: linear-gradient(135deg, #ff6347, #c3153d);
+            box-shadow: 0 12px 28px rgba(195, 21, 61, 0.26);
+            transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+            position: relative;
+            z-index: 4;
+            pointer-events: auto;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-1px);
+            filter: saturate(1.06);
+            box-shadow: 0 16px 34px rgba(195, 21, 61, 0.34);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .footer-note {
+            margin-top: 12px;
+            padding-left: 2px;
+            color: #9f7670;
+            font-size: 0.84rem;
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 980px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+                min-height: 0;
+            }
+
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--line);
+                padding-bottom: 22px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 12px;
+            }
+
+            .sidebar {
+                padding: 22px 18px;
+            }
+
+            .app-shell {
+                min-height: calc(100vh - 24px);
+                border-radius: 22px;
+            }
+
+            .chat-header,
+            .chat-messages,
+            .chat-input-area {
+                padding-left: 18px;
+                padding-right: 18px;
+            }
+
+            .chat-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .header-badge {
+                white-space: normal;
+            }
+
+            .message {
+                max-width: 92%;
+            }
+
+            .input-shell {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .send-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="eyebrow"> Discovery</div>
+            <div>
+                <h1>Manga Match Engine</h1>
+                <p>
+                    Drop in one title or a short stack of favorites and get more focused recommendations.
+                </p>
+            </div>
+
+            <div class="sidebar-card">
+                <strong>Try Inputs Like</strong>
+                <div class="chip-list">
+                    <span class="chip">Berserk</span>
+                    <span class="chip">Vagabond</span>
+                    <span class="chip">Naruto, Bleach</span>
+                    <span class="chip">Chainsaw Man</span>
+                </div>
+            </div>
+
+            <div class="sidebar-card">
+                <strong>What It Uses</strong>
+                <p>
+                    Genres, themes, synopsis, authors, popularity, and title similarity
+                    are blended to rank close matches from the manga dataset.
+                </p>
+            </div>
+        </aside>
+
+        <main class="chat-panel">
+            <div class="chat-header">
+                <div class="chat-header-copy">
+                    <h2>Recommendation Console</h2>
+                    <span>Fast manga suggestions .</span>
+                </div>
+                <div class="header-badge">Live chat</div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message bot intro-message">
+                    <div class="message-intro">
+    Start with a manga title like <strong>Berserk</strong> or send a short list like <strong> Vagabond</strong>.
+                    </div>
+                    <div class="meta-line">
+I will search for nearby matches and show recommendations with genre and theme context.
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="input-shell">
+                    <input
+                        type="text"
+                        id="chatInput"
+                        class="chat-input"
+                        placeholder="Type a manga title or a comma-separated list..."
+                    />
+                    <button id="sendBtn" class="send-btn">Find Matches</button>
+                </div>
+                <div class="footer-note">Tip: multi-title inputs usually give stronger results.</div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById("chatMessages");
+        const chatInput = document.getElementById("chatInput");
+        const sendBtn = document.getElementById("sendBtn");
+
+        function addMessage(text, sender, isHtml = false) {
+            const msg = document.createElement("div");
+            msg.classList.add("message", sender);
+
+            if (isHtml) {
+                msg.innerHTML = text;
+            } else {
+                msg.textContent = text;
+            }
+
+            chatMessages.appendChild(msg);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addTyping() {
+            const typing = document.createElement("div");
+            typing.classList.add("message", "bot", "typing");
+            typing.id = "typingIndicator";
+            typing.textContent = "Searching the stack...";
+            chatMessages.appendChild(typing);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeTyping() {
+            const typing = document.getElementById("typingIndicator");
+            if (typing) typing.remove();
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        function buildListSection(label, items, renderer) {
+            if (!items || items.length === 0) return "";
+
+            let html = `<div class="response-section">`;
+            html += `<div class="response-label">${label}</div>`;
+            html += `<ul class="rec-list">`;
+            items.forEach((item) => {
+                html += renderer(item);
+            });
+            html += `</ul></div>`;
+            return html;
+        }
+
+        function formatRecommendation(item) {
+            if (typeof item === "string") {
+                return `<li><span class="rec-title">${escapeHtml(item)}</span></li>`;
+            }
+
+            const title = escapeHtml(item.title || "Unknown title");
+            const genres = escapeHtml(item.genres || "N/A");
+            const themes = escapeHtml(item.themes || "N/A");
+            return `
+                <li>
+                    <span class="rec-title">${title}</span>
+                    <div class="meta-line">Genres: ${genres}</div>
+                    <div class="meta-line">Themes: ${themes}</div>
+                </li>
+            `;
+        }
+
+        function formatMissing(item) {
+            const title = escapeHtml(item.title || "Unknown title");
+            const suggestions = item.suggestions && item.suggestions.length
+                ? `Suggestions: ${escapeHtml(item.suggestions.join(", "))}`
+                : "No close suggestions";
+
+            return `
+                <li>
+                    <span class="rec-title">${title}</span>
+                    <div class="meta-line">${suggestions}</div>
+                </li>
+            `;
+        }
+
+        function formatBotResponse(data) {
+            let html = `<div class="message-intro">${escapeHtml(data.reply || "Here you go:")}</div>`;
+
+            html += buildListSection("Suggestions", data.suggestions, (item) => (
+                `<li><span class="rec-title">${escapeHtml(item)}</span></li>`
+            ));
+
+            html += buildListSection("Recommendations", data.recommendations, formatRecommendation);
+            html += buildListSection("Missing titles", data.missing, formatMissing);
+
+            return html;
+        }
+
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, "user");
+            chatInput.value = "";
+            addTyping();
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                removeTyping();
+                addMessage(formatBotResponse(data), "bot", true);
+            } catch (error) {
+                removeTyping();
+                addMessage("Something went wrong while contacting the recommender.", "bot");
+            }
+        }
+
+        sendBtn.addEventListener("click", sendMessage);
+
+        chatInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
